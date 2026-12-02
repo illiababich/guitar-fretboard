@@ -17,6 +17,15 @@
     .eyebrow { color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
     .hint { color: var(--muted); font-size: .88rem; line-height: 1.6; }
     .panel { background: #171c26ee; border: 1px solid #ffffff12; border-radius: 16px; padding: 22px; box-shadow: 0 10px 30px #0002; min-width: 0; }
+    .practice-picker { background: linear-gradient(120deg, #25354a, #171c26 75%); border-color: #77c8ff33; }
+    .practice-picker .section-heading { margin-bottom: 8px; }
+    .practice-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin-top: 18px; }
+    .practice-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: #10172266; }
+    .practice-card h3 { margin: 0 0 8px; color: var(--muted); font-size: .8rem; font-weight: 500; }
+    .practice-pick { margin: 0; font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .practice-card:first-child .practice-pick { color: var(--gold); }
+    .practice-card .hint { margin: 12px 0 18px; }
+    .practice-card button { margin-top: auto; }
     .section-heading, .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
     .section-heading { justify-content: space-between; margin-bottom: 18px; }
     .controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -58,7 +67,18 @@
     .fret-cell.in-scale.picked { background: #24435c; color: #c4e8ff; }
     .fret-cell.tonic.picked { background: #4d3d27; color: var(--gold); }
     .fret-cell.picked { box-shadow: inset 0 0 0 2px #b8a0ef88; }
-    .dot.purple { background: #b8a0ef; }
+    .dot.rainbow { background: linear-gradient(90deg, #ff6969, #ffab57, #ffe16a, #70d98b, #69b8ff, #a99aff, #dd98ff); }
+    .fret-cell.rainbow-note, .note-button.rainbow-note { background: var(--note-fill); border-color: var(--note-color); color: #10131a; }
+    .fret-cell.picked.rainbow-note { box-shadow: inset 0 0 0 2px #10131a88; }
+    .combined-boards { display: grid; gap: 16px; }
+    .instrument-panel { padding: 0; overflow: hidden; }
+    .instrument-panel summary { padding: 20px 22px; cursor: pointer; font-weight: 700; }
+    .instrument-panel summary::marker { color: var(--accent); }
+    .instrument-panel summary small { display: block; margin: 8px 0 0 18px; color: var(--muted); font-size: .85rem; font-weight: 400; }
+    .instrument-content { padding: 0 22px 18px; }
+    .instrument-content .control-row { margin-bottom: 16px; }
+    #combinedControls .note-buttons { margin-top: 16px; }
+    #combinedSummary { margin-bottom: 0; }
     .workspace-tabs button[aria-pressed="true"] { background: #24435c; border-color: var(--accent); }
     .identifier-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 18px; }
     .match-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 8px; max-height: 330px; overflow-y: auto; padding: 4px; }
@@ -85,6 +105,15 @@
     .key-pair button { padding: 5px 3px; min-height: 30px; border-radius: 7px; }
     .major-key { font-weight: 700; }
     .minor-key { color: var(--muted); font-size: .72rem; }
+    .key-pair button.in-key { background: #233d49; color: var(--accent); border-color: #527e88; }
+    .key-degree { display: inline-block; margin-left: 3px; font-size: .6rem; font-weight: 700; }
+    .circle-center .diminished-chord { color: var(--gold); border: 1px solid var(--gold); border-radius: 7px; padding: 5px 8px; font-size: .85rem; }
+    .key-chords { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 10px 0; padding: 0; list-style: none; }
+    .key-chords li { display: grid; gap: 5px; text-align: center; padding: 9px 1px; border: 1px solid var(--border); border-radius: 7px; background: #23313d; font-size: .8rem; }
+    .key-chords small { color: var(--accent); font-weight: 700; }
+    .key-chords .diminished { border-color: var(--gold); }
+    .key-chords .diminished small { color: var(--gold); }
+    .key-chords[hidden] { display: none; }
     .key-pair.related .major-key { background: var(--accent); color: #101e2a; border-color: var(--accent); }
     .key-pair button[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }
     .circle-center { position: absolute; inset: 36% 29%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; pointer-events: none; }
@@ -115,10 +144,43 @@
       <h1>Fretboard Explorer</h1>
       <p class="hint">Find your notes. Explore a mode. Make the connections across the neck.</p>
     </header>
-    <section class="panel controls" aria-labelledby="setupHeading">
+    <section class="panel practice-picker" aria-labelledby="practiceHeading">
+      <div class="section-heading">
+        <h2 id="practiceHeading">Key to play</h2>
+        <div class="control-row"><button type="button" id="usePracticeSet">Use this set</button><button type="button" id="shufflePractice">Shuffle set ↻</button></div>
+      </div>
+      <p class="hint">One root, a matching scale, and a chord that fits. Play the scale over the chord, or shuffle for a new set whenever you like.</p>
+      <div class="practice-picks" aria-live="polite">
+        <article class="practice-card">
+          <h3>Key</h3>
+          <p class="practice-pick" id="practiceKey"></p>
+          <p class="hint" id="practiceKeyNotes"></p>
+          <button type="button" id="playPracticeKey">Explore key</button>
+        </article>
+        <article class="practice-card">
+          <h3>Chord</h3>
+          <p class="practice-pick" id="practiceChord"></p>
+          <p class="hint" id="practiceChordNotes"></p>
+          <button type="button" id="playPracticeChord">Show chord boxes</button>
+        </article>
+        <article class="practice-card">
+          <h3>Scale</h3>
+          <p class="practice-pick" id="practiceScale"></p>
+          <p class="hint" id="practiceScaleNotes"></p>
+          <button type="button" id="playPracticeScale">Explore scale</button>
+        </article>
+      </div>
+    </section>
+    <div class="control-row workspace-tabs" role="group" aria-label="Fretboard activity">
+      <button type="button" id="exploreMode" aria-pressed="true">Explore scales</button>
+      <button type="button" id="identifyMode" aria-pressed="false">Identify a scale</button>
+      <button type="button" id="chordMode" aria-pressed="false">Chord boxes</button>
+      <button type="button" id="combinedMode" aria-pressed="false">Combined fretboards</button>
+    </div>
+    <section class="panel controls" id="instrumentSetup" aria-labelledby="setupHeading">
       <h2 id="setupHeading">01 / Instrument &amp; tuning</h2>
       <div class="control-row">
-        <label class="field">Instrument<select id="instrument"><option value="bass">4-string bass</option><option value="guitar">6-string guitar</option></select></label>
+        <label class="field">Instrument<select id="instrument"><option value="bass">4-string bass</option><option value="bass5">5-string bass</option><option value="guitar">6-string guitar</option></select></label>
         <label class="field tuning-field">Tuning preset · low → high<select id="tuning"></select></label>
         <label class="field">Fret range<select id="frets"><option value="12">0–12</option><option value="24">0–24</option></select></label>
       </div>
@@ -127,11 +189,22 @@
         <div class="strings" id="stringControls"></div>
       </div>
     </section>
-    <div class="control-row workspace-tabs" role="group" aria-label="Fretboard activity">
-      <button type="button" id="exploreMode" aria-pressed="true">Explore scales</button>
-      <button type="button" id="identifyMode" aria-pressed="false">Identify a scale</button>
-      <button type="button" id="chordMode" aria-pressed="false">Chord boxes</button>
-    </div>
+    <section id="combinedSection" class="combined-boards" aria-labelledby="combinedHeading" hidden>
+      <div class="panel" id="combinedControls">
+        <div class="section-heading">
+          <h2 id="combinedHeading">Combined fretboards</h2>
+          <div class="control-row">
+            <label class="field">Fret range<select id="combinedFrets"><option value="12">0–12</option><option value="24">0–24</option></select></label>
+            <button type="button" id="clearCombined">Clear notes</button>
+          </div>
+        </div>
+        <p class="hint">Click a note on any instrument to highlight it across all three, in every octave. Click again to remove it. Selected notes are shared with Identify a scale. Each instrument has its own tuning; click its heading to collapse or expand it.</p>
+        <p class="hint">Colors follow selection order: red, orange, yellow, green, blue, indigo, violet, then repeat. Sharps and flats blend the colors of their neighboring notes, using adjacent rainbow colors when those notes are unselected. Removing a note moves the remaining colors forward.</p>
+        <div class="note-buttons" id="combinedNotes" role="group" aria-label="Shared selected notes"></div>
+        <p class="hint" id="combinedSummary" role="status"></p>
+      </div>
+      <div class="combined-boards" id="combinedBoards"></div>
+    </section>
     <section class="panel controls" id="scaleControls" aria-labelledby="scaleHeading">
       <h2 id="scaleHeading">02 / Scales &amp; modes</h2>
       <div class="control-row">
@@ -162,14 +235,14 @@
       <p class="hint" id="chordPlayingHint"></p>
       <p class="hint">Chord theory: <a href="https://musictheory.pugetsound.edu/mt21c/JazzChordBasics.html" target="_blank" rel="noopener noreferrer">Music Theory for the 21st-Century Classroom</a>.</p>
     </section>
-    <section class="panel" aria-labelledby="boardHeading">
+    <section class="panel" id="singleBoardSection" aria-labelledby="boardHeading">
       <div class="section-heading">
         <h2 id="boardHeading">03 / Your fretboard</h2>
-        <div class="legend"><span><i class="dot gold"></i>Root · 1</span><span><i class="dot"></i><span id="boardColorLabel">Scale note</span></span><span id="chordToneLegend" hidden>Faint shade = other chord-tone positions</span><span id="pickedLegend" hidden><i class="dot purple"></i>Notes to identify · ◆</span><span>Small numbers = intervals from root</span></div>
+        <div class="legend"><span>Root · 1</span><span><i class="dot rainbow"></i><span id="boardColorLabel">Scale notes in rainbow order</span></span><span id="chordToneLegend" hidden>Faint shade = other chord-tone positions</span><span id="pickedLegend" hidden>Notes to identify · ◆</span><span>Small numbers = intervals from root</span></div>
       </div>
       <div class="identifier-controls" id="identifierControls" hidden>
         <h3 style="margin: 0">Scale identifier</h3>
-        <p class="hint">Click a fret to select its note. All occurrences of that note, including other octaves, get a purple shade. Click any occurrence again to remove it. Choose a match below to highlight its full scale.</p>
+        <p class="hint">Click a fret to select its note. All occurrences of that note, including other octaves, share the same rainbow color. Click any occurrence again to remove it. Selected notes are shared with Combined fretboards. Choose a match below to highlight its full scale.</p>
         <div class="control-row">
           <label class="field">Match notes<select id="matchType"><option value="contains">Contains all selected notes</option><option value="exact">Exact notes only</option></select></label>
           <label class="field">Tonic (optional)<select id="matchTonic"><option value="any">Any tonic</option></select></label>
@@ -195,9 +268,11 @@
       <div class="theory-grid">
         <div>
           <div class="circle" id="circle" role="group" aria-label="Circle of fifths: major keys and relative minor keys">
-            <div class="circle-center"><span id="circleCaption">Parent major</span><strong id="circleKey"></strong><span id="keySignature"></span></div>
+            <div class="circle-center"><span id="circleCaption">Parent major</span><strong id="circleKey"></strong><span id="keySignature"></span><span class="diminished-chord" id="circleDiminished" hidden></span></div>
           </div>
-          <p class="hint">Each pair shows a major key above its relative minor. Click either to load its scale. Blue marks the shared parent major; a gold outline marks the selected major or minor.</p>
+          <p class="hint" id="keyChordsCaption"></p>
+          <ol class="key-chords" id="keyChords" aria-labelledby="keyChordsCaption"></ol>
+          <p class="hint">Each pair shows a major key above its relative minor. Click either to load its scale. Highlighted chords and Roman numerals belong to the selected tonality; bright blue marks its parent major. A gold outline marks the selected major or minor. Uppercase = major, lowercase = minor, ° = diminished, + = augmented.</p>
         </div>
         <div>
           <h3 id="relationshipHeading" style="margin-top: 0"></h3>
@@ -242,6 +317,15 @@
         ["drop-bb", "Drop B♭ / A♯", ["Bb", "F", "Bb", "Eb"]],
         ["drop-a", "Drop A", ["A", "E", "A", "D"]]
       ],
+      bass5: [
+        ["standard", "Standard", ["B", "E", "A", "D", "G"]],
+        ["bb", "B♭ standard", ["Bb", "Eb", "Ab", "Db", "Gb"]],
+        ["a", "A standard", ["A", "D", "G", "C", "F"]],
+        ["drop-a", "Drop A", ["A", "E", "A", "D", "G"]],
+        ["high-c", "High C", ["E", "A", "D", "G", "C"]],
+        ["drop-d", "Drop D (high C layout)", ["D", "A", "D", "G", "C"]],
+        ["drop-c", "Drop C (high C layout, down a tone)", ["C", "G", "C", "F", "Bb"]]
+      ],
       guitar: [
         ["standard", "Standard", ["E", "A", "D", "G", "B", "E"]],
         ["eb", "E♭ standard", ["Eb", "Ab", "Db", "Gb", "Bb", "Eb"]],
@@ -283,10 +367,138 @@
       ["Eb", "Cm", "3 flats"], ["Bb", "Gm", "2 flats"], ["F", "Dm", "1 flat"]
     ];
     const state = { instrument: "bass", roots: [...PRESETS.bass[0][2]], tonic: "E", scale: "aeolian", selected: new Set(), frets: 12, hideOutside: false };
-    // Identification notes are independent of the scale being previewed.
-    const identifier = { active: false, notes: new Set(), match: "contains", tonic: "any", preview: null };
-    // Keep each instrument's tuning when switching between bass and guitar.
-    const savedTunings = { bass: [...state.roots], guitar: [...PRESETS.guitar[0][2]] };
+    // Both activities share one ordered selection, independent of any scale preview.
+    const sharedNotes = new Set();
+    const identifier = { active: false, instrument: "bass5", roots: [...PRESETS.bass5[0][2]], match: "contains", tonic: "any", preview: null };
+    // Keep each instrument's tuning when switching instruments.
+    const savedTunings = Object.fromEntries(Object.entries(PRESETS).map(([instrument, presets]) => [instrument, [...presets[0][2]]]));
+
+    const combined = { active: false, frets: 12,
+      tunings: Object.fromEntries(Object.entries(PRESETS).map(([id, presets]) => [id, presets[0][0]])) };
+    const INSTRUMENTS = { guitar: "6-string guitar", bass5: "5-string bass", bass: "4-string bass" };
+    const RAINBOW = ["#ff6969", "#ffab57", "#ffe16a", "#70d98b", "#69b8ff", "#a99aff", "#dd98ff"];
+    function noteColors(pc, selection) {
+      const index = [...selection].indexOf(pc);
+      if (index < 0) return null;
+      const color = RAINBOW[index % RAINBOW.length];
+      // Enharmonic pitches share one color, regardless of their displayed spelling.
+      const selected = [...selection];
+      const neighborColor = (neighbor, fallback) => {
+        const neighborIndex = selected.indexOf(neighbor);
+        return neighborIndex < 0 ? fallback : RAINBOW[neighborIndex % RAINBOW.length];
+      };
+      const accidental = SHARPS[pc].includes("#");
+      const from = accidental ? neighborColor(mod(pc - 1), color) : color;
+      const to = accidental ? neighborColor(mod(pc + 1), RAINBOW[(index + 1) % RAINBOW.length]) : color;
+      return { color: from, from, to, fill: accidental ? `linear-gradient(135deg, ${from}, ${to})` : color };
+    }
+    function paintNote(element, pc, selection) {
+      const colors = noteColors(pc, selection);
+      element.classList.toggle("rainbow-note", Boolean(colors));
+      if (colors) {
+        element.style.setProperty("--note-color", colors.color);
+        element.style.setProperty("--note-fill", colors.fill);
+      } else {
+        element.style.removeProperty("--note-color");
+        element.style.removeProperty("--note-fill");
+      }
+    }
+    function sharedNoteName(pc) {
+      return SHARPS[pc] === FLATS[pc] ? SHARPS[pc] : `${pretty(SHARPS[pc])} / ${pretty(FLATS[pc])}`;
+    }
+    function toggleCombinedNote(pc) {
+      identifier.preview = null;
+      if (sharedNotes.has(pc)) sharedNotes.delete(pc); else sharedNotes.add(pc);
+      renderCombinedSelection();
+    }
+    function makeCombinedBoards() {
+      SHARPS.forEach((note, pc) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "note-button";
+        button.dataset.pc = pc;
+        button.textContent = sharedNoteName(pc);
+        button.addEventListener("click", () => toggleCombinedNote(pc));
+        $("combinedNotes").append(button);
+      });
+      Object.entries(INSTRUMENTS).forEach(([id, title]) => {
+        const panel = document.createElement("details");
+        panel.className = "panel instrument-panel";
+        panel.open = true;
+        panel.innerHTML = `<summary>${title}<small id="${id}CombinedTuningSummary"></small></summary>
+          <div class="instrument-content">
+            <div class="control-row"><label class="field tuning-field">Tuning preset · low → high<select id="${id}CombinedTuning" aria-label="${title} tuning"></select></label></div>
+            <div class="board-scroll" tabindex="0" role="region" aria-label="${title} fretboard, scroll horizontally to see more frets">
+              <div class="fret-labels" id="${id}CombinedLabels"></div><div class="board" id="${id}CombinedBoard"></div>
+            </div>
+          </div>`;
+        $("combinedBoards").append(panel);
+        const select = $(`${id}CombinedTuning`);
+        PRESETS[id].forEach(([value, name, roots]) => addOption(select, value, `${name} · ${roots.map(pretty).join(" ")}`));
+        select.addEventListener("change", () => {
+          combined.tunings[id] = select.value;
+          renderCombinedBoard(id);
+          renderCombinedSelection();
+        });
+        $(`${id}CombinedBoard`).addEventListener("click", event => {
+          const cell = event.target.closest("button[data-pc]");
+          if (cell) toggleCombinedNote(Number(cell.dataset.pc));
+        });
+        renderCombinedBoard(id);
+      });
+      renderCombinedSelection();
+    }
+    function renderCombinedBoard(id) {
+      const [, tuningName, roots] = PRESETS[id].find(preset => preset[0] === combined.tunings[id]);
+      $(`${id}CombinedTuningSummary`).textContent = `${tuningName} · ${roots.map(pretty).join(" – ")}`;
+      const labels = $(`${id}CombinedLabels`);
+      const board = $(`${id}CombinedBoard`);
+      labels.style.setProperty("--columns", combined.frets + 1);
+      board.style.setProperty("--columns", combined.frets + 1);
+      labels.replaceChildren();
+      board.replaceChildren();
+      for (let fret = -1; fret <= combined.frets; fret++) {
+        const label = document.createElement("div");
+        label.className = "fret-label";
+        label.textContent = fret < 0 ? "String" : fret === 0 ? "0 · open" : `${fret}${fret % 12 === 0 ? " ••" : [3, 5, 7, 9].includes(fret % 12) ? " •" : ""}`;
+        labels.append(label);
+      }
+      [...roots].reverse().forEach((root, index) => {
+        const row = document.createElement("div");
+        row.className = "string-row";
+        const name = document.createElement("div");
+        name.className = "string-name";
+        name.textContent = pretty(root);
+        const number = document.createElement("small");
+        number.textContent = `String ${index + 1}`;
+        name.append(number);
+        row.append(name);
+        for (let fret = 0; fret <= combined.frets; fret++) {
+          const pc = mod(pitch(root) + fret);
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = `fret-cell identify-note${fret === 0 ? " open" : ""}`;
+          cell.dataset.pc = pc;
+          cell.dataset.string = index;
+          cell.dataset.fret = fret;
+          cell.textContent = sharedNoteName(pc);
+          cell.setAttribute("aria-label", `${INSTRUMENTS[id]}, string ${index + 1}, ${fret ? `fret ${fret}` : "open"}: ${sharedNoteName(pc)}`);
+          row.append(cell);
+        }
+        board.append(row);
+      });
+    }
+    function renderCombinedSelection() {
+      $("combinedSection").querySelectorAll("button[data-pc]").forEach(button => {
+        const pc = Number(button.dataset.pc);
+        button.setAttribute("aria-pressed", sharedNotes.has(pc));
+        paintNote(button, pc, sharedNotes);
+      });
+      $("clearCombined").disabled = !sharedNotes.size;
+      $("combinedSummary").textContent = sharedNotes.size
+        ? `Selected in order: ${[...sharedNotes].map(sharedNoteName).join(" · ")}. Highlighted on every instrument.`
+        : "No notes selected. Click any fret or a note above to begin.";
+    }
 
     function addOption(select, value, text) { select.add(new Option(text, value)); }
     function spellNote(pc, letter) {
@@ -311,6 +523,7 @@
       render();
     }
     function chooseScale(tonic, scale, keepIdentifier = false) {
+      combined.active = false;
       chordExplorer.active = false;
       if (identifier.active && !keepIdentifier) identifier.active = false;
       if (identifier.active) identifier.preview = `${pitch(tonic)}:${scale}`;
@@ -322,7 +535,7 @@
       applyScale();
     }
     function findScaleMatches() {
-      if (!identifier.notes.size) return [];
+      if (!sharedNotes.size) return [];
       const matches = [];
       for (let root = 0; root < 12; root++) {
         if (identifier.tonic !== "any" && root !== Number(identifier.tonic)) continue;
@@ -334,8 +547,8 @@
           spellings.sort((a, b) => spellingCost(a) - spellingCost(b));
           const tonic = spellings[0];
           const notes = scaleNotes(tonic, definition);
-          if (![...identifier.notes].every(pc => notes.some(note => note.pc === pc))) return;
-          const extra = notes.length - identifier.notes.size;
+          if (![...sharedNotes].every(pc => notes.some(note => note.pc === pc))) return;
+          const extra = notes.length - sharedNotes.size;
           if (identifier.match === "exact" && extra !== 0) return;
           matches.push({ id, tonic, notes, extra, key: `${root}:${id}` });
         });
@@ -343,19 +556,23 @@
       return matches.sort((a, b) => a.extra - b.extra || pitch(a.tonic) - pitch(b.tonic));
     }
     function renderIdentifier() {
-      $("exploreMode").setAttribute("aria-pressed", !identifier.active && !chordExplorer.active);
+      $("exploreMode").setAttribute("aria-pressed", !identifier.active && !chordExplorer.active && !combined.active);
       $("identifyMode").setAttribute("aria-pressed", identifier.active);
       $("chordMode").setAttribute("aria-pressed", chordExplorer.active);
-      $("scaleControls").hidden = identifier.active || chordExplorer.active;
+      $("combinedMode").setAttribute("aria-pressed", combined.active);
+      $("combinedSection").hidden = !combined.active;
+      $("instrumentSetup").hidden = combined.active;
+      $("singleBoardSection").hidden = combined.active;
+      $("scaleControls").hidden = identifier.active || chordExplorer.active || combined.active;
       $("identifierControls").hidden = !identifier.active;
       $("identifierResults").hidden = !identifier.active;
       $("pickedLegend").hidden = !identifier.active;
-      $("circleSection").hidden = chordExplorer.active || (identifier.active && !identifier.preview);
+      $("circleSection").hidden = combined.active || chordExplorer.active || (identifier.active && !identifier.preview);
       if (!identifier.active) return;
-      const names = [...identifier.notes].sort((a, b) => a - b).map(pc => pretty(identifier.preview ? noteName(pc) : SHARPS[pc]));
+      const names = [...sharedNotes].sort((a, b) => a - b).map(pc => pretty(identifier.preview ? noteName(pc) : SHARPS[pc]));
       $("identifierNotes").textContent = names.length ? `Notes to identify: ${names.join(" · ")} (${names.length} unique notes)` : "No notes selected. Start by clicking a note on the fretboard.";
-      $("clearIdentifier").disabled = !identifier.notes.size;
-      $("identifierPreview").textContent = identifier.preview ? `Showing ${pretty(state.tonic)} ${SCALES[state.scale].name}. Purple borders mark your original notes; blue and gold show the full scale.` : "Select notes, then choose a possible scale below. All frets are available while identifying.";
+      $("clearIdentifier").disabled = !sharedNotes.size;
+      $("identifierPreview").textContent = identifier.preview ? `Showing ${pretty(state.tonic)} ${SCALES[state.scale].name}. ◆ marks your original notes; rainbow colors show the highlighted notes.` : "Select notes, then choose a possible scale below. All frets are available while identifying.";
       const matches = findScaleMatches();
       $("matchSummary").textContent = !names.length ? "Select one or more notes to find possible scales."
         : !matches.length ? "No matching scales in this collection. Try fewer notes, any tonic, or ‘Contains all selected notes’."
@@ -427,6 +644,7 @@
         const active = state.selected.has(pc);
         button.textContent = pretty(noteName(pc));
         button.className = `note-button ${active ? "active" : "inactive"}${active && pc === pitch(state.tonic) ? " tonic" : ""}`;
+        paintNote(button, pc, state.selected);
         button.setAttribute("aria-pressed", active);
         button.setAttribute("aria-label", `${pretty(noteName(pc))}: ${active ? "highlighted" : "not highlighted"}`);
       });
@@ -451,7 +669,8 @@
       const notes = chordExplorer.active ? chordNotes() : selectedNotes();
       const voicing = chordExplorer.shapes[chordExplorer.index];
       const chordRoot = chordExplorer.active ? pitch(chordExplorer.root) : pitch(state.tonic);
-      $("boardColorLabel").textContent = chordExplorer.active ? "Voicing note" : "Scale note";
+      $("boardColorLabel").textContent = chordExplorer.active ? "Voicing notes in rainbow order" : "Notes in rainbow order";
+      const highlightOrder = chordExplorer.active ? new Set(notes.map(note => note.pc)) : identifier.active && !identifier.preview ? sharedNotes : state.selected;
       $("chordToneLegend").hidden = !chordExplorer.active;
       [...state.roots].reverse().forEach((root, i) => {
         const row = document.createElement("div");
@@ -467,10 +686,11 @@
           const pc = mod(pitch(root) + fret);
           const active = chordExplorer.active ? voicing?.frets[state.roots.length - 1 - i] === fret : (!identifier.active || identifier.preview !== null) && state.selected.has(pc);
           const tonic = active && pc === chordRoot;
-          const picked = identifier.active && identifier.notes.has(pc);
+          const picked = identifier.active && sharedNotes.has(pc);
           const interval = notes.find(n => n.pc === pc)?.label || INTERVALS[mod(pc - chordRoot)];
           const cell = document.createElement(identifier.active ? "button" : "div");
           cell.className = `fret-cell${active ? " in-scale" : ""}${tonic ? " tonic" : ""}${chordExplorer.active && notes.some(n => n.pc === pc) ? " chord-tone" : ""}${picked ? " picked" : ""}${identifier.active ? " identify-note" : ""}${fret === 0 ? " open" : ""}${!identifier.active && !chordExplorer.active && !active && state.hideOutside ? " hidden" : ""}`;
+          if (active || picked) paintNote(cell, pc, picked ? sharedNotes : highlightOrder);
           cell.dataset.pc = pc;
           cell.dataset.fret = fret;
           cell.dataset.string = i;
@@ -513,6 +733,36 @@
     }
     function renderTheory() {
       const definition = SCALES[state.scale];
+      const notes = scaleNotes(state.tonic, definition);
+      const numerals = ["I", "II", "III", "IV", "V", "VI", "VII"];
+      const triads = notes.length === 7 ? notes.map((note, i) => {
+        const third = mod(notes[(i + 2) % 7].pc - note.pc);
+        const fifth = mod(notes[(i + 4) % 7].pc - note.pc);
+        const quality = third === 3 ? (fifth === 6 ? "diminished" : "minor") : (fifth === 8 ? "augmented" : "major");
+        const suffix = { major: "", minor: "m", diminished: "°", augmented: "+" }[quality];
+        const numeral = (third === 3 ? numerals[i].toLowerCase() : numerals[i]) + (quality === "diminished" ? "°" : quality === "augmented" ? "+" : "");
+        return { ...note, quality, numeral, chord: pretty(note.name) + suffix };
+      }) : [];
+      $("keyChords").replaceChildren();
+      $("keyChords").hidden = !triads.length;
+      $("keyChordsCaption").textContent = triads.length
+        ? `${pretty(state.tonic)} ${definition.name} · chords by scale degree`
+        : "Select a seven-note scale to see chords and scale degrees I–VII.";
+      triads.forEach(triad => {
+        const item = document.createElement("li");
+        item.className = triad.quality;
+        const degree = document.createElement("small");
+        degree.textContent = triad.numeral;
+        const chord = document.createElement("span");
+        chord.textContent = triad.chord;
+        item.setAttribute("aria-label", `${triad.numeral}: ${pretty(triad.name)} ${triad.quality}`);
+        item.append(degree, chord);
+        $("keyChords").append(item);
+      });
+      const diminished = triads.filter(triad => triad.quality === "diminished");
+      $("circleDiminished").hidden = !diminished.length;
+      $("circleDiminished").textContent = diminished.map(triad => `${triad.numeral} · ${triad.chord}`).join(" / ");
+      $("circleDiminished").setAttribute("aria-label", diminished.map(triad => `${triad.numeral}: ${pretty(triad.name)} diminished`).join(", "));
       const isMode = Number.isInteger(definition.mode);
       const parentPc = isMode ? mod(pitch(state.tonic) - MAJOR[definition.mode]) : null;
       const circleEntry = CIRCLE.find(([key]) => pitch(key) === parentPc);
@@ -520,6 +770,19 @@
       const parentName = isMode ? spellNote(parentPc, LETTERS[(LETTERS.indexOf(state.tonic[0]) - definition.mode + 7) % 7]) : null;
       $("circle").querySelectorAll(".key-pair").forEach((pair, i) => {
         pair.classList.toggle("related", Number(pair.dataset.pc) === parentPc);
+        [[".major-key", CIRCLE[i][0], "major"], [".minor-key", CIRCLE[i][1].slice(0, -1), "minor"]].forEach(([selector, root, quality]) => {
+          const button = pair.querySelector(selector);
+          const triad = triads.find(chord => chord.pc === pitch(root) && chord.quality === quality);
+          button.classList.toggle("in-key", !!triad);
+          button.textContent = triad ? triad.chord : pretty(root) + (quality === "minor" ? "m" : "");
+          button.setAttribute("aria-label", `${pretty(root)} ${quality === "minor" ? "natural minor" : "major"}${triad ? `, ${triad.numeral} chord of ${pretty(state.tonic)} ${definition.name}` : ""}`);
+          if (triad) {
+            const degree = document.createElement("span");
+            degree.className = "key-degree";
+            degree.textContent = triad.numeral;
+            button.append(degree);
+          }
+        });
         pair.querySelector(".major-key").setAttribute("aria-pressed", state.scale === "ionian" && pitch(CIRCLE[i][0]) === pitch(state.tonic));
         pair.querySelector(".minor-key").setAttribute("aria-pressed", state.scale === "aeolian" && pitch(CIRCLE[i][1].slice(0, -1)) === pitch(state.tonic));
       });
@@ -563,13 +826,30 @@
         $("chordHint").textContent = "Neighboring major keys on the circle share six of their seven notes. Click C major, then G major: F becomes F♯. Find that one-fret change on each string to practice moving between keys.";
       }
       const hasTonic = state.selected.has(pitch(state.tonic));
-      $("practiceHint").textContent = hasTonic ? `Find a gold ${pretty(state.tonic)} on a low string. Play highlighted notes up to its octave, then return. Sustain or repeat ${pretty(state.tonic)} underneath a phrase to hear it as home. Changing only the scale/mode dropdown keeps the same tonic, so you can compare different sounds on the same root.` : `The tonic ${pretty(state.tonic)} is currently excluded. Add it using the note buttons to see the gold root positions, or practice the selected notes as a custom pattern.`;
+      $("practiceHint").textContent = hasTonic ? `Find a highlighted ${pretty(state.tonic)} root (1) on a low string. Play highlighted notes up to its octave, then return. Sustain or repeat ${pretty(state.tonic)} underneath a phrase to hear it as home. Changing only the scale/mode dropdown keeps the same tonic, so you can compare different sounds on the same root.` : `The tonic ${pretty(state.tonic)} is currently excluded. Add it using the note buttons to see the root positions labeled 1, or practice the selected notes as a custom pattern.`;
       const dropShape = mod(pitch(state.roots[1]) - pitch(state.roots[0])) === 7 && pitch(state.roots[2]) === pitch(state.roots[0]);
       $("tuningHint").textContent = dropShape
         ? `Your lowest three strings form root–fifth–octave at the same fret. ${state.instrument === "guitar" ? "Use one finger across them for a power chord." : "Use them to find root, fifth and octave bass patterns."} Retuning changes the fingering, while the selected scale notes stay the same.`
         : `Every fret raises its open string by one semitone. Retuning moves the highlighted notes on that string. ${state.instrument === "guitar" && $("tuning").value === "standard" ? "In standard guitar tuning, G–B is a major third, so scale shapes shift across that pair." : "Follow the displayed intervals when transferring a pattern between strings."}`;
     }
-    function render() { renderChords(); renderNoteButtons(); renderBoard(); renderTheory(); renderIdentifier(); }
+    function activateIdentifier() {
+      if (!identifier.active) {
+        state.instrument = identifier.instrument;
+        state.roots = [...identifier.roots];
+        savedTunings[state.instrument] = [...state.roots];
+        $("instrument").value = state.instrument;
+        renderTuningControls();
+      }
+      identifier.active = true;
+      identifier.preview = null;
+    }
+    function render() {
+      if (identifier.active) {
+        identifier.instrument = state.instrument;
+        identifier.roots = [...state.roots];
+      }
+      renderChords(); renderNoteButtons(); renderBoard(); renderTheory(); renderIdentifier(); renderCombinedSelection();
+    }
 
     const CHORDS = Object.fromEntries([
       ['maj7', 'Major seventh', 'maj7', '1 3 5 7', ['dreamy', 'warm'], 'Soft shimmer with a little wistfulness. Let the major seventh ring against the root.', []],
@@ -611,6 +891,68 @@
         const name = spellNote(pc, LETTERS[(LETTERS.indexOf(root[0]) + degree - 1) % 7]);
         return { pc, name, label: pretty(label), optional: CHORDS[quality].optional.includes(label) };
       });
+    }
+    // Give each pitch class equal odds, using the spelling with fewer accidentals.
+    function practiceOptions(types, notesFor) {
+      return types.flatMap(type => SHARPS.map((sharp, pc) => {
+        const roots = [...new Set([sharp, FLATS[pc]])];
+        const cost = root => notesFor(root, type).reduce((sum, note) => sum + note.name.length - 1, 0);
+        roots.sort((a, b) => cost(a) - cost(b));
+        return { root: roots[0], type };
+      }));
+    }
+    const PRACTICE_STORAGE_KEY = "fretboard.practiceSet.v2";
+    const practiceKeys = practiceOptions(["ionian", "aeolian"], (root, type) => scaleNotes(root, SCALES[type]));
+    // Sharing a root alone does not guarantee that a chord and scale fit the key.
+    function compatiblePracticeScales(key) {
+      const intervals = SCALES[key.type].intervals;
+      return Object.keys(SCALES).filter(type => type !== "custom" && type !== "chromatic"
+        && SCALES[type].intervals.every(interval => intervals.includes(interval)));
+    }
+    function compatiblePracticeChords(root, scale) {
+      const notes = new Set(scaleNotes(root, SCALES[scale]).map(note => note.pc));
+      return Object.keys(CHORDS).filter(type => chordNotes(root, type).every(note => notes.has(note.pc)));
+    }
+    function readPracticeSet() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PRACTICE_STORAGE_KEY));
+        if (saved && practiceKeys.some(key => key.root === saved.key?.root && key.type === saved.key?.type)
+          && saved.scale?.root === saved.key.root && compatiblePracticeScales(saved.key).includes(saved.scale.type)
+          && saved.chord?.root === saved.key.root && compatiblePracticeChords(saved.key.root, saved.scale.type).includes(saved.chord.type)) return saved;
+      } catch { /* Practice still works when browser storage is unavailable. */ }
+      return null;
+    }
+    let practiceSet = readPracticeSet();
+    function shufflePracticeSet() {
+      const pick = options => options[Math.floor(Math.random() * options.length)];
+      const key = pick(practiceKeys.filter(option => option.root !== practiceSet?.key.root || option.type !== practiceSet?.key.type));
+      const scale = { root: key.root, type: pick(compatiblePracticeScales(key)) };
+      const chord = { root: key.root, type: pick(compatiblePracticeChords(key.root, scale.type)) };
+      practiceSet = { key, chord, scale };
+      try { localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(practiceSet)); } catch { /* Keep the set in memory if storage is blocked. */ }
+      renderPracticeSet();
+    }
+    function renderPracticeSet() {
+      const { key, chord, scale } = practiceSet;
+      const noteList = notes => notes.map(note => pretty(note.name)).join(" · ");
+      $("practiceKey").textContent = `${pretty(key.root)} ${key.type === "ionian" ? "major" : "minor"}`;
+      $("practiceKeyNotes").textContent = noteList(scaleNotes(key.root, SCALES[key.type]));
+      $("practiceChord").textContent = pretty(chord.root) + CHORDS[chord.type].symbol;
+      $("practiceChordNotes").textContent = `${CHORDS[chord.type].name} · ${noteList(chordNotes(chord.root, chord.type))}`;
+      $("practiceScale").textContent = `${pretty(scale.root)} ${SCALES[scale.type].name}`;
+      $("practiceScaleNotes").textContent = noteList(scaleNotes(scale.root, SCALES[scale.type]));
+    }
+    function explorePracticePick(kind) {
+      const { key, chord, scale } = practiceSet;
+      Object.assign(chordExplorer, { root: chord.root, quality: chord.type, mood: "all", index: 0 });
+      chooseScale(key.root, kind === "key" ? key.type : scale.type);
+      if (kind === "chord") {
+        chordExplorer.active = true;
+        render();
+      }
+      const control = $(kind === "chord" ? "chordRoot" : "tonic");
+      control.focus({ preventScroll: true });
+      $(kind === "chord" ? "chordControls" : "scaleControls").scrollIntoView({ block: "start" });
     }
     // Count individual contacts and simple barres, respecting open and muted strings.
     function chordFingerPlan(frets) {
@@ -710,7 +1052,17 @@
       shape.frets.forEach((fret, i) => {
         const pc = fret === null ? null : mod(pitch(state.roots[i]) + fret);
         const tone = notes.find(note => note.pc === pc);
-        const color = pc === pitch(chordExplorer.root) ? '#ffd18a' : '#77c8ff';
+        const colors = pc === null ? null : noteColors(pc, new Set(notes.map(note => note.pc)));
+        let color = colors?.color || '#a0adc1';
+        if (colors && colors.from !== colors.to) {
+          const gradientId = `chord-gradient-${shape.frets.map(f => f === null ? 'x' : f).join('-')}-${i}`;
+          const gradient = node('linearGradient', { id: gradientId, x1: '0%', y1: '0%', x2: '100%', y2: '100%' });
+          [['0%', colors.from], ['100%', colors.to]].forEach(([offset, stopColor]) => {
+            const stop = document.createElementNS(svgNS, 'stop');
+            stop.setAttribute('offset', offset); stop.setAttribute('stop-color', stopColor); gradient.append(stop);
+          });
+          color = `url(#${gradientId})`;
+        }
         if (fret === null || fret === 0) {
           node('text', { x: x(i), y: 32, fill: fret === null ? '#a0adc1' : color, 'font-size': 15, 'text-anchor': 'middle' }, fret === null ? 'X' : 'O');
         } else {
@@ -763,7 +1115,7 @@
       $('identifyChord').disabled = !shape;
       const outside = notes.filter(note => !state.selected.has(note.pc));
       $('chordScaleRelation').textContent = `${name} ${outside.length ? 'adds ' + outside.map(note => pretty(note.name)).join(', ') + ' outside' : 'fits entirely within'} your selected ${pretty(state.tonic)} ${SCALES[state.scale].name}.`;
-      $('chordPlayingHint').textContent = `${state.instrument === 'bass' ? 'On bass, try picking the chord as an arpeggio or choosing a higher-position box for more separation between notes.' : 'Pick only the sounding strings. Try both a gentle arpeggio and a short rhythmic strum to hear how the same chord changes character.'} Suggested shapes allow up to four finger contacts, counting simple barres; comfort depends on your hand and string spacing.`;
+      $('chordPlayingHint').textContent = `${state.instrument !== 'guitar' ? 'On bass, try picking the chord as an arpeggio or choosing a higher-position box for more separation between notes.' : 'Pick only the sounding strings. Try both a gentle arpeggio and a short rhythmic strum to hear how the same chord changes character.'} Suggested shapes allow up to four finger contacts, counting simple barres; comfort depends on your hand and string spacing.`;
     }
     ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'].forEach(note => addOption($('chordRoot'), note, pretty(note)));
     [
@@ -778,7 +1130,7 @@
       button.addEventListener('click', () => { Object.assign(chordExplorer, { root, quality, mood }); render(); });
       $('chordStarters').append(button);
     });
-    $('chordMode').addEventListener('click', () => { identifier.active = false; chordExplorer.active = true; render(); });
+    $('chordMode').addEventListener('click', () => { combined.active = false; identifier.active = false; chordExplorer.active = true; render(); });
     $('chordRoot').addEventListener('change', event => { chordExplorer.root = event.target.value; render(); });
     $('chordQuality').addEventListener('change', event => { chordExplorer.quality = event.target.value; render(); });
     $('chordMood').addEventListener('change', event => {
@@ -789,8 +1141,10 @@
     $('identifyChord').addEventListener('click', () => {
       const shape = chordExplorer.shapes[chordExplorer.index];
       if (!shape) return;
-      identifier.notes = new Set(shape.frets.flatMap((fret, i) => fret === null ? [] : [mod(pitch(state.roots[i]) + fret)]));
-      Object.assign(identifier, { active: true, preview: null, match: 'contains', tonic: 'any' });
+      sharedNotes.clear();
+      shape.frets.forEach((fret, i) => { if (fret !== null) sharedNotes.add(mod(pitch(state.roots[i]) + fret)); });
+      activateIdentifier();
+      Object.assign(identifier, { match: 'contains', tonic: 'any' });
       $('matchType').value = 'contains'; $('matchTonic').value = 'any';
       chordExplorer.active = false; render(); $('identifyMode').focus({ preventScroll: true });
     });
@@ -800,24 +1154,34 @@
     $("tonic").value = state.tonic;
     $("scale").value = state.scale;
     SHARPS.forEach((note, pc) => addOption($("matchTonic"), pc, note === FLATS[pc] ? note : `${pretty(note)} / ${pretty(FLATS[pc])}`));
-    $("exploreMode").addEventListener("click", () => { identifier.active = false; chordExplorer.active = false; render(); });
+    $("exploreMode").addEventListener("click", () => { combined.active = false; identifier.active = false; chordExplorer.active = false; render(); });
     $("identifyMode").addEventListener("click", () => {
+      combined.active = false;
       chordExplorer.active = false;
-      if (!identifier.active) { identifier.active = true; identifier.preview = null; }
+      if (!identifier.active) activateIdentifier();
       render();
+    });
+    $("combinedMode").addEventListener("click", () => {
+      combined.active = true; identifier.active = false; chordExplorer.active = false; render();
+    });
+    $("clearCombined").addEventListener("click", () => { sharedNotes.clear(); identifier.preview = null; renderCombinedSelection(); });
+    $("combinedFrets").addEventListener("change", event => {
+      combined.frets = Number(event.target.value);
+      Object.keys(INSTRUMENTS).forEach(renderCombinedBoard);
+      renderCombinedSelection();
     });
     $("board").addEventListener("click", event => {
       const cell = event.target.closest("button[data-pc]");
       if (!identifier.active || !cell) return;
       const pc = Number(cell.dataset.pc);
       const { string, fret } = cell.dataset;
-      if (identifier.notes.has(pc)) identifier.notes.delete(pc); else identifier.notes.add(pc);
+      if (sharedNotes.has(pc)) sharedNotes.delete(pc); else sharedNotes.add(pc);
       identifier.preview = null;
       render();
       $("board").querySelector(`[data-string="${string}"][data-fret="${fret}"]`)?.focus({ preventScroll: true });
     });
     $("clearIdentifier").addEventListener("click", () => {
-      identifier.notes.clear(); identifier.preview = null; render();
+      sharedNotes.clear(); identifier.preview = null; render();
       $("board").querySelector("button")?.focus({ preventScroll: true });
     });
     $("matchType").addEventListener("change", event => { identifier.match = event.target.value; identifier.preview = null; render(); });
@@ -840,8 +1204,15 @@
     $("scale").addEventListener("change", event => { state.scale = event.target.value; applyScale(); });
     $("frets").addEventListener("change", event => { state.frets = Number(event.target.value); renderBoard(); });
     $("hideOutside").addEventListener("change", event => { state.hideOutside = event.target.checked; renderBoard(); });
+    $("shufflePractice").addEventListener("click", shufflePracticeSet);
+    $("usePracticeSet").addEventListener("click", () => explorePracticePick("scale"));
+    $("playPracticeKey").addEventListener("click", () => explorePracticePick("key"));
+    $("playPracticeChord").addEventListener("click", () => explorePracticePick("chord"));
+    $("playPracticeScale").addEventListener("click", () => explorePracticePick("scale"));
+    if (practiceSet) renderPracticeSet(); else shufflePracticeSet();
     renderTuningControls();
     makeNoteButtons();
+    makeCombinedBoards();
     makeCircle();
     applyScale();
   </script>
